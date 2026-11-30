@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetHunter Term</string>
+    <string name="cfg_theme">Colour theme</string>
+    <string name="slot_weather">Weather</string>
+    <string name="cfg_hands">Hands</string>
+    <string name="cfg_dragon">Dragon</string>
+    <string name="dragon_std">Standard</string>
+    <string name="dragon_bright">Brighter</string>
+    <string name="dragon_bold">Bright bold</string>
+    <string name="theme_kali">Kali</string>
+    <string name="theme_matrix">Matrix</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_dracula">Dracula</string>
+    <string name="theme_cyber">Cyber</string>
+    <string name="theme_mono">Mono</string>
+</resources>
