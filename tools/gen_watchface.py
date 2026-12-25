@@ -148,6 +148,11 @@ def add_date(y, size=15):
         tmpl='%s %s %s %s', params=['[DAY_OF_WEEK_S]', '[DAY]', '[MONTH_S]', '[YEAR]'], ambient=150)
 
 HR = '[HEART_RATE] > 0 ? [HEART_RATE] : "--"'
+# The runtime returns [HEART_RATE] = 0 unless Health Services rates the reading MEDIUM or HIGH, and the
+# TicWatch Pro 5 sensor was only ever seen rating it LOW, so the face showed "--". Mobvoi Health's
+# complication gives its last reading (one every ~10 min). Watches without Mobvoi Health get the EMPTY
+# branch of the slot, which still shows [HEART_RATE].
+HR_PROVIDER = 'com.mobvoi.wear.health.at/com.mobvoi.ticwear.health.bg.complication.HeartRateComplicationService'
 
 def add_cells(y_label, y_value):
     """Three centred columns: hr | wttr | bat, dim labels over values."""
@@ -173,7 +178,7 @@ def add_prompt_line(y):
         else: run(x, y, t, slot=slot)
         x += n * cw(TEXT)
 
-SAMPLE = {'STEP_COUNT': '2607', 'WATCH_BATTERY': '89%'}
+SAMPLE = {HR_PROVIDER: '72', 'STEP_COUNT': '2607', 'WATCH_BATTERY': '89%'}
 SUFFIX = {'WATCH_BATTERY': '%%'}      # the battery provider's short text is the bare number
 def data_slot(slot_id, provider, x, y, ncols, size):
     """Fixed (not user-editable) complication slot fed by a Wear OS system provider."""
@@ -212,12 +217,14 @@ def layout_a(cols=60, px=10, dsize=17, T=15, gap=20):
     run(c(0), y, '└─', slot=3, size=T); run(c(2), y, '#', slot=4, size=T)
     # steps and battery come from the system complication providers: the platform expressions
     # [STEP_COUNT] and [BATTERY_PERCENT] showed stale values on this runtime (100% at 49%)
-    run(c(4), y, None, slot=5, size=T, cols=6, tmpl='hr %s', params=[HR])   # provider HEART_RATE came back empty
+    run(c(4), y, 'hr', slot=5, size=T); y_hr = y
     run(c(11), y, '·', slot=6, size=T); run(c(13), y, 'st', slot=5, size=T); data_slot(1, 'STEP_COUNT', c(16), y, 5, T)
     y += T + 7
     run(c(0), y, 'wttr', slot=6, size=T); run(c(11), y, 'bat', slot=6, size=T)
     data_slot(2, 'WATCH_BATTERY', c(15), y, 4, T)   # slot ids must stay contiguous (0..n)
     ELEMS.append(dict(kind='weather', x=round(c(5)), y=y, w=round(cw(T) * 6), h=round(T * 1.3), size=T))
+    # last in the file: the runtime binds slots by order, an earlier one would shift the weather's binding
+    data_slot(3, HR_PROVIDER, c(7), y_hr, 3, T)
     adv = ImageFont.truetype(FIRA, size).getlength('M'); dx = C - round(adv * cols + 2) // 2
     cw_ = 28 * px; pad = 5
     knock = [(C - cw_ // 2 - pad - dx, clock_y - pad - dy, C + cw_ // 2 + pad - dx, clock_y + 7 * px + pad - dy)]
@@ -348,13 +355,21 @@ def data_slot_xml(e):
     def pt(inner, slot=5):
         return (f'<PartText x="0" y="0" width="{w}" height="{h}" name="d{e["slot_id"]}_text" alpha="255" '
                 f'tintColor="{theme_ref(slot)}"><Text align="START" ellipsis="FALSE">{font_xml(font, inner)}</Text></PartText>')
+    empty = pt('--', 6)
+    if e['provider'] == HR_PROVIDER:
+        empty = pt('<Template>%s<Parameter expression="' + escape(HR, {'"': '&quot;'}) + '"/></Template>')
+    if '/' in e['provider']:
+        policy = (f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" '
+                  f'primaryProvider="{e["provider"]}" primaryProviderType="SHORT_TEXT"/>')
+    else:
+        policy = f'<DefaultProviderPolicy defaultSystemProvider="{e["provider"]}" defaultSystemProviderType="SHORT_TEXT"/>'
     return (f'<ComplicationSlot slotId="{e["slot_id"]}" name="data{e["slot_id"]}" displayName="slot_weather" '
             f'isCustomizable="FALSE" supportedTypes="SHORT_TEXT" x="{e["x"]}" y="{e["y"]}" width="{w}" height="{h}">'
             f'<Variant mode="AMBIENT" target="alpha" value="0"/>'
-            f'<DefaultProviderPolicy defaultSystemProvider="{e["provider"]}" defaultSystemProviderType="SHORT_TEXT"/>'
+            f'{policy}'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>'
             f'<Complication type="SHORT_TEXT">{pt("<Template>%s" + SUFFIX.get(e["provider"], "") + "<Parameter expression=\"[COMPLICATION.TEXT]\"/></Template>")}</Complication>'
-            f'<Complication type="EMPTY">{pt("--", 6)}</Complication></ComplicationSlot>')
+            f'<Complication type="EMPTY">{empty}</Complication></ComplicationSlot>')
 
 def rect_xml(e, name):
     return (f'<PartDraw x="{e["x"]}" y="{e["y"]}" width="{e["w"]}" height="{e["h"]}" name="{name}">'

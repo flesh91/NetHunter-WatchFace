@@ -12,7 +12,8 @@ A Kali NetHunter watch face for round Wear OS watches. It is made with Watch Fac
 - An ASCII Kali dragon, generated from a frame of the NetHunter boot animation.
 - A 5×7 dot-matrix clock with dim "unlit" pixels, like an LCD.
 - The date and a Kali prompt block: heart rate, steps, weather and battery
-  (from the system data providers).
+  (from the system data providers; on TicWatch the heart rate is Mobvoi Health's last reading, about one
+  every 10 minutes).
 - A ring of minute ticks and short edge hands (can be turned off).
 - Always-on mode: a large centred clock and date only, so the screen stays dark.
 - Settings (long-press the watch face, then the settings button):
@@ -30,7 +31,7 @@ The watch face images are renders from the generator, which draws the same layou
 ## Install
 
 1. Download `NetHunter-WatchFace-*.apk` from [Releases](../../releases).
-2. Install it over adb: `adb install NetHunter-WatchFace-1.0.apk`.
+2. Install it over adb: `adb install NetHunter-WatchFace-1.1.apk`.
 3. On the watch: long-press the current watch face, scroll to **NetHunter Term** and select it.
 
 Requires Wear OS 4 or newer (Watch Face Format v1).
